@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Antigravity Finance Tracker - Premium dashboard to manage income, debt, savings, budgets, and expenditures.">
+  <title>Vortex Finance | Personal Wealth Dashboard</title>
+  
+  <!-- Styling -->
+  <link rel="stylesheet" href="css/style.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- ====================================================
+       PIN LOCK OVERLAY
+       ==================================================== -->
+  <div id="pinOverlay" role="dialog" aria-modal="true" aria-label="PIN Lock">
+    <div class="pin-card">
+
+      <!-- Brand Logo -->
+      <div class="pin-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+        </svg>
+      </div>
+
+      <h1 id="pinTitle">Welcome Back</h1>
+      <p id="pinSubtitle">Enter your 4-digit PIN to unlock</p>
+
+      <!-- Dot Display + Error -->
+      <div id="pinDisplay">
+        <div id="pinDots"></div>
+        <span id="pinError"></span>
+      </div>
+
+      <!-- Numeric Keypad -->
+      <div class="pin-keypad" id="pinKeypad">
+        <button class="pin-key" data-digit="1" id="pinKey1">1</button>
+        <button class="pin-key" data-digit="2" id="pinKey2">2</button>
+        <button class="pin-key" data-digit="3" id="pinKey3">3</button>
+        <button class="pin-key" data-digit="4" id="pinKey4">4</button>
+        <button class="pin-key" data-digit="5" id="pinKey5">5</button>
+        <button class="pin-key" data-digit="6" id="pinKey6">6</button>
+        <button class="pin-key" data-digit="7" id="pinKey7">7</button>
+        <button class="pin-key" data-digit="8" id="pinKey8">8</button>
+        <button class="pin-key" data-digit="9" id="pinKey9">9</button>
+        <!-- Row: blank | 0 | delete -->
+        <button class="pin-key pin-key-blank" tabindex="-1" aria-hidden="true"></button>
+        <button class="pin-key" data-digit="0" id="pinKey0">0</button>
+        <button class="pin-key pin-key-delete" id="pinDeleteBtn" title="Delete">
+          &#9003;
+        </button>
+      </div>
+
+      <!-- Forgot PIN -->
+      <button id="pinForgotBtn">Forgot PIN? Reset App</button>
+    </div>
+  </div>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="logo-container">
+      <div class="logo-icon">
+        <i data-lucide="compass"></i>
+      </div>
+      <span class="logo-text">Vortex Finance</span>
+    </div>
+    
+    <ul class="nav-links">
+      <li class="nav-item active" data-page="dashboard">
+        <a href="#dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li class="nav-item" data-page="income">
+        <a href="#income">
+          <i data-lucide="arrow-up-right"></i>
+          <span>Income & Salary</span>
+        </a>
+      </li>
+      <li class="nav-item" data-page="expenses">
+        <a href="#expenses">
+          <i data-lucide="arrow-down-left"></i>
+          <span>Expenses & Budgets</span>
+        </a>
+      </li>
+      <li class="nav-item" data-page="savings">
+        <a href="#savings">
+          <i data-lucide="piggy-bank"></i>
+          <span>Savings Goals</span>
+        </a>
+      </li>
+      <li class="nav-item" data-page="debt">
+        <a href="#debt">
+          <i data-lucide="credit-card"></i>
+          <span>Debt & Loans</span>
+        </a>
+      </li>
+      <li class="nav-item" data-page="settings">
+        <a href="#settings">
+          <i data-lucide="sliders"></i>
+          <span>Settings</span>
+        </a>
+      </li>
+    </ul>
+    
+    <div class="sidebar-user">
+      <div class="user-avatar" id="sidebarAvatar">AM</div>
+      <div class="user-details">
+        <span class="user-name" id="sidebarName">Alex Morgan</span>
+        <span class="user-role">Premium Member</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Panel -->
+  <main class="main-content">
+    
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="welcome-msg">
+        <h1 id="welcomeGreeting">Hello, Alex</h1>
+        <p id="topBarDate">Saturday, July 18, 2026</p>
+      </div>
+      <div class="action-buttons">
+        <button class="btn btn-income" onclick="App.openModal('incomeModal')">
+          <i data-lucide="plus"></i> Add Income
+        </button>
+        <button class="btn btn-expense" onclick="App.openModal('expenseModal')">
+          <i data-lucide="plus"></i> Add Expense
+        </button>
+      </div>
+    </header>
+
+    <!-- PAGE: DASHBOARD -->
+    <section id="page-dashboard" class="page-section active">
+      <!-- KPI Metric Row -->
+      <div class="dashboard-grid">
+        <div class="glass-card accent-purple">
+          <div class="metric-header">
+            <span class="metric-title">Net Worth</span>
+            <div class="metric-icon accent"><i data-lucide="wallet"></i></div>
+          </div>
+          <div class="metric-value" id="kpiNetWorth">$0.00</div>
+          <div class="metric-sub">Liquid wealth + savings - debts</div>
+        </div>
+        
+        <div class="glass-card accent-income">
+          <div class="metric-header">
+            <span class="metric-title">Monthly Income</span>
+            <div class="metric-icon income"><i data-lucide="trending-up"></i></div>
+          </div>
+          <div class="metric-value" id="kpiIncome">$0.00</div>
+          <div class="metric-sub">Across all salary & freelance channels</div>
+        </div>
+        
+        <div class="glass-card accent-expense">
+          <div class="metric-header">
+            <span class="metric-title">Monthly Expenses</span>
+            <div class="metric-icon expense"><i data-lucide="trending-down"></i></div>
+          </div>
+          <div class="metric-value" id="kpiExpenses">$0.00</div>
+          <div class="metric-sub">Expenditures logged this month</div>
+        </div>
+        
+        <div class="glass-card accent-savings">
+          <div class="metric-header">
+            <span class="metric-title">Total Savings</span>
+            <div class="metric-icon savings"><i data-lucide="piggy-bank"></i></div>
+          </div>
+          <div class="metric-value" id="kpiSavings">$0.00</div>
+          <div class="metric-sub">Saved across emergency & goal funds</div>
+        </div>
+      </div>
+
+      <!-- Charts & Budgets -->
+      <div class="analytics-grid">
+        <div class="glass-card">
+          <div class="card-header-actions">
+            <h2 class="card-title">Cash Flow & Net Worth Trajectory</h2>
+          </div>
+          <div style="height: 320px; position: relative;">
+            <canvas id="cashFlowChart"></canvas>
+          </div>
+        </div>
+        
+        <div class="glass-card">
+          <div class="card-header-actions">
+            <h2 class="card-title">Active Budgets</h2>
+            <button class="btn btn-icon-only" onclick="App.openModal('budgetModal')" title="Manage Budgets">
+              <i data-lucide="settings"></i>
+            </button>
+          </div>
+          <div class="budgets-container" id="dashboardBudgetsContainer">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Transactions Table -->
+      <div class="glass-card">
+        <div class="card-header-actions">
+          <h2 class="card-title">Recent Transactions</h2>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Category/Source</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Date</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="recentTransactionsTableBody">
+              <!-- Populated via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: INCOME -->
+    <section id="page-income" class="page-section">
+      <div class="two-col-grid" style="grid-template-columns: 1fr 2fr;">
+        <div class="glass-card accent-income" style="align-self: start;">
+          <h2 class="card-title" style="margin-bottom: 1.5rem;">Income Overview</h2>
+          <div class="metric-group" style="margin-bottom: 1.5rem;">
+            <span class="metric-title">Total Monthly Income</span>
+            <div class="metric-value" id="incomeTotalVal" style="color: var(--color-income); font-size: 2.2rem;">$0.00</div>
+          </div>
+          <div style="height: 200px; position: relative;">
+            <canvas id="incomeCategoryChart"></canvas>
+          </div>
+        </div>
+        
+        <div class="glass-card">
+          <div class="card-header-actions">
+            <h2 class="card-title">Income Sources</h2>
+            <button class="btn btn-income" onclick="App.openModal('incomeModal')">
+              <i data-lucide="plus"></i> Add Income
+            </button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Category</th>
+                  <th>Frequency</th>
+                  <th>Next Date</th>
+                  <th>Amount</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="incomeTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: EXPENSES -->
+    <section id="page-expenses" class="page-section">
+      <div class="two-col-grid" style="grid-template-columns: 1fr 2fr;">
+        <div class="glass-card accent-expense" style="align-self: start;">
+          <h2 class="card-title" style="margin-bottom: 1.5rem;">Expense Breakdowns</h2>
+          <div class="metric-group" style="margin-bottom: 1.5rem;">
+            <span class="metric-title">Total Monthly Expenses</span>
+            <div class="metric-value" id="expenseTotalVal" style="color: var(--color-expense); font-size: 2.2rem;">$0.00</div>
+          </div>
+          <div style="height: 200px; position: relative;">
+            <canvas id="expenseCategoryChart"></canvas>
+          </div>
+        </div>
+        
+        <div class="glass-card">
+          <div class="card-header-actions">
+            <h2 class="card-title">Expense Transactions</h2>
+            <div style="display: flex; gap: 0.5rem;">
+              <select class="form-input form-select" id="expenseCategoryFilter" onchange="App.filterExpenses()" style="padding: 0.4rem 2rem 0.4rem 0.75rem; width: auto; font-size: 0.85rem;">
+                <option value="All">All Categories</option>
+              </select>
+              <button class="btn btn-expense" onclick="App.openModal('expenseModal')">
+                <i data-lucide="plus"></i> Log Expense
+              </button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="expenseTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: SAVINGS -->
+    <section id="page-savings" class="page-section">
+      <div class="card-header-actions" style="margin-bottom: 2rem;">
+        <div>
+          <h2 class="card-title" style="font-size: 1.5rem;">Savings Goals</h2>
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">Set aside money and trace milestones for key life events</p>
+        </div>
+        <button class="btn btn-primary" onclick="App.openModal('savingsModal')">
+          <i data-lucide="plus"></i> Create Savings Goal
+        </button>
+      </div>
+      
+      <!-- Savings Goal Rings -->
+      <div class="goals-grid" id="savingsGoalsGrid">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- PAGE: DEBT -->
+    <section id="page-debt" class="page-section">
+      <div class="two-col-grid" style="grid-template-columns: 2fr 1fr; margin-bottom: 2rem;">
+        <div class="glass-card">
+          <div class="card-header-actions">
+            <h2 class="card-title">Debts & Credit Balances</h2>
+            <button class="btn btn-primary" onclick="App.openModal('debtModal')">
+              <i data-lucide="plus"></i> Add Debt Record
+            </button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Debt Name</th>
+                  <th>Type</th>
+                  <th>Balance Owed</th>
+                  <th>Interest Rate</th>
+                  <th>Min. Payment</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="debtTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        
+        <div class="glass-card accent-debt" style="align-self: start;">
+          <h2 class="card-title" style="margin-bottom: 1rem;">Debt Metrics</h2>
+          <div style="margin-bottom: 1.5rem;">
+            <span class="metric-title" style="font-size: 0.8rem;">Total Debt Balance</span>
+            <div class="metric-value" id="debtTotalOwed" style="color: var(--color-debt); font-size: 2rem; margin-top: 0.25rem;">$0.00</div>
+          </div>
+          <div style="margin-bottom: 1.5rem;">
+            <span class="metric-title" style="font-size: 0.8rem;">Total Owed to You</span>
+            <div class="metric-value" id="debtTotalReceivable" style="color: var(--color-income); font-size: 1.5rem; margin-top: 0.25rem;">$0.00</div>
+          </div>
+          <div style="border-top: 1px solid var(--border-color); padding-top: 1rem;">
+            <span class="metric-title" style="font-size: 0.8rem;">Net Debt Level</span>
+            <div class="metric-value" id="debtNetBalance" style="font-size: 1.5rem; margin-top: 0.25rem;">$0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Debt Payoff Calculator -->
+      <div class="glass-card debt-calculator-box">
+        <h2 class="card-title" style="color: var(--color-debt); display: flex; align-items: center; gap: 0.5rem;">
+          <i data-lucide="zap"></i> Interactive Debt Payoff Planner
+        </h2>
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 0.5rem 0 1.5rem 0;">
+          Plan your debt-free date using mathematical models. See how much faster you'll become debt-free by contributing extra money each month.
+        </p>
+        
+        <div class="three-col-grid" style="margin-bottom: 1rem;">
+          <div class="form-group">
+            <label class="form-label">Extra Monthly Contribution</label>
+            <input type="number" class="form-input" id="debtExtraPay" value="300" placeholder="e.g. 200">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payoff Methodology</label>
+            <select class="form-input form-select" id="debtStrategy">
+              <option value="avalanche">(Recommended) Avalanche - Highest Interest First</option>
+              <option value="snowball">Snowball - Lowest Balance First</option>
+            </select>
+          </div>
+          <div class="form-group" style="display: flex; align-items: flex-end;">
+            <button class="btn btn-primary" onclick="App.calculateDebtPayoff()" style="width: 100%; background: var(--grad-debt); color: #fff; box-shadow: 0 4px 15px rgba(245, 158, 9, 0.25);">
+              Calculate Payoff Strategy
+            </button>
+          </div>
+        </div>
+
+        <div id="debtPlanResult" class="debt-plan-result" style="display: none;">
+          <!-- Populated by Calculation JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: SETTINGS -->
+    <section id="page-settings" class="page-section">
+      <div class="glass-card">
+        <h2 class="card-title" style="margin-bottom: 2rem;">Application Settings</h2>
+        
+        <div class="settings-grid">
+          <div>
+            <div class="form-group">
+              <label class="form-label">Default Currency</label>
+              <select class="form-input form-select" id="settingsCurrency" onchange="App.saveSettings()">
+                <option value="$">US Dollar ($)</option>
+                <option value="€">Euro (€)</option>
+                <option value="£">British Pound (£)</option>
+                <option value="₹">Indian Rupee (₹)</option>
+                <option value="¥">Yen (¥)</option>
+                <option value="₪">Shekel (₪)</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label">User Profile Name</label>
+              <input type="text" class="form-input" id="settingsName" placeholder="Enter name" oninput="App.saveSettings()">
+            </div>
+          </div>
+          
+          <div style="border-left: 1px solid var(--border-color); padding-left: 2rem;">
+            <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 1rem;">Data Management</h3>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.5rem;">
+              Back up your data or migrate. Data is saved strictly on your local browser.
+            </p>
+            
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem;">
+              <button class="btn" onclick="App.exportDataJSON()">
+                <i data-lucide="download"></i> Backup Data (JSON)
+              </button>
+              <button class="btn" onclick="App.exportExpensesCSV()">
+                <i data-lucide="file-spreadsheet"></i> Export Expenses (CSV)
+              </button>
+              <button class="btn" onclick="document.getElementById('importFileInput').click()">
+                <i data-lucide="upload"></i> Restore Backup (JSON)
+              </button>
+              <input type="file" id="importFileInput" style="display:none;" accept=".json" onchange="App.importDataJSON(event)">
+            </div>
+
+            <!-- PIN Security Section -->
+            <div style="border-top: 1px solid var(--border-color); padding-top: 1.25rem; margin-top: 0.5rem;">
+              <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem;">PIN Security</h3>
+              <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">
+                Your app is protected with a 4-digit PIN lock. You can reset or change it below.
+              </p>
+              <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <button class="btn" onclick="App.changePIN()">
+                  <i data-lucide="lock"></i> Change PIN
+                </button>
+                <button class="btn btn-danger" onclick="App.removePin()">
+                  <i data-lucide="lock-open"></i> Remove PIN Lock
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="danger-zone">
+          <h3>Danger Zone</h3>
+          <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">
+            These actions are permanent and cannot be undone. Make sure you backup your data first.
+          </p>
+          <div style="display: flex; gap: 0.75rem;">
+            <button class="btn btn-danger" onclick="App.resetToMockData()">Reset to Demo Data</button>
+            <button class="btn btn-danger" onclick="App.clearAllData()">Clear All Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==========================================
+       MODALS SECTION
+       ========================================== -->
+
+  <!-- Modal: Income -->
+  <div class="modal-overlay" id="incomeModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="incomeModalTitle">Add Income Source</h3>
+        <button class="modal-close" onclick="App.closeModal('incomeModal')">&times;</button>
+      </div>
+      <form id="incomeForm" onsubmit="App.handleIncomeSubmit(event)">
+        <input type="hidden" id="incomeId">
+        <div class="form-group">
+          <label class="form-label">Income Source Name</label>
+          <input type="text" class="form-input" id="incomeSource" required placeholder="e.g. Full-time Job, Rent Income">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Amount</label>
+            <input type="number" step="0.01" class="form-input" id="incomeAmount" required placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <input type="text" class="form-input" id="incomeCategory" list="incomeCats" required placeholder="e.g. Salary, Freelance">
+            <datalist id="incomeCats">
+              <option value="Salary"></option>
+              <option value="Freelance"></option>
+              <option value="Investment"></option>
+              <option value="Bonus"></option>
+              <option value="Other"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Frequency</label>
+            <select class="form-input form-select" id="incomeFrequency">
+              <option value="monthly">Monthly</option>
+              <option value="one-time">One-time</option>
+              <option value="weekly">Weekly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date</label>
+            <input type="date" class="form-input" id="incomeDate" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="App.closeModal('incomeModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="incomeSubmitBtn">Save Income</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Expense -->
+  <div class="modal-overlay" id="expenseModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="expenseModalTitle">Log Expense</h3>
+        <button class="modal-close" onclick="App.closeModal('expenseModal')">&times;</button>
+      </div>
+      <form id="expenseForm" onsubmit="App.handleExpenseSubmit(event)">
+        <input type="hidden" id="expenseId">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <input type="text" class="form-input" id="expenseCategory" list="expenseCats" required placeholder="e.g. Food, Rent">
+            <datalist id="expenseCats">
+              <option value="Rent"></option>
+              <option value="Groceries"></option>
+              <option value="Dining Out"></option>
+              <option value="Utilities"></option>
+              <option value="Shopping"></option>
+              <option value="Transport"></option>
+              <option value="Entertainment"></option>
+              <option value="Insurance"></option>
+              <option value="Other"></option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount</label>
+            <input type="number" step="0.01" class="form-input" id="expenseAmount" required placeholder="0.00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-input" id="expenseDate" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input type="text" class="form-input" id="expenseDesc" placeholder="e.g. Weekly supermarket shopping">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="App.closeModal('expenseModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="expenseSubmitBtn">Log Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Savings Goal -->
+  <div class="modal-overlay" id="savingsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="savingsModalTitle">Create Savings Goal</h3>
+        <button class="modal-close" onclick="App.closeModal('savingsModal')">&times;</button>
+      </div>
+      <form id="savingsForm" onsubmit="App.handleSavingsSubmit(event)">
+        <input type="hidden" id="savingsId">
+        <div class="form-group">
+          <label class="form-label">Goal Name</label>
+          <input type="text" class="form-input" id="savingsName" required placeholder="e.g. Rainy Day Fund, House Deposit">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Target Goal Amount</label>
+            <input type="number" class="form-input" id="savingsTarget" required placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Currently Saved</label>
+            <input type="number" class="form-input" id="savingsSaved" required placeholder="0.00" value="0">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Target Date (Optional)</label>
+            <input type="date" class="form-input" id="savingsDeadline">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Color Theme</label>
+            <select class="form-input form-select" id="savingsColor">
+              <option value="indigo">Indigo Blue</option>
+              <option value="rose">Rose Red</option>
+              <option value="emerald">Emerald Green</option>
+              <option value="amber">Amber Yellow</option>
+              <option value="purple">Vortex Purple</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="App.closeModal('savingsModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="savingsSubmitBtn">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Debt Record -->
+  <div class="modal-overlay" id="debtModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="debtModalTitle">Add Debt Record</h3>
+        <button class="modal-close" onclick="App.closeModal('debtModal')">&times;</button>
+      </div>
+      <form id="debtForm" onsubmit="App.handleDebtSubmit(event)">
+        <input type="hidden" id="debtId">
+        <div class="form-group">
+          <label class="form-label">Debt / Loan Name</label>
+          <input type="text" class="form-input" id="debtName" required placeholder="e.g. Student Loan, Visa Credit Card">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Principal Amount</label>
+            <input type="number" class="form-input" id="debtPrincipal" required placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Current Balance Owed</label>
+            <input type="number" class="form-input" id="debtBalance" required placeholder="0.00">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Interest Rate (% APY)</label>
+            <input type="number" step="0.01" class="form-input" id="debtRate" required placeholder="0.00" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Minimum Monthly Payment</label>
+            <input type="number" class="form-input" id="debtMinPay" required placeholder="0.00" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Relationship Type</label>
+          <select class="form-input form-select" id="debtType">
+            <option value="i_owe">I Owe This Debt (Liabilities)</option>
+            <option value="owed_to_me">Owed To Me (Receivables/Assets)</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="App.closeModal('debtModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="debtSubmitBtn">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Budget Setting -->
+  <div class="modal-overlay" id="budgetModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Manage Category Budgets</h3>
+        <button class="modal-close" onclick="App.closeModal('budgetModal')">&times;</button>
+      </div>
+      <form id="budgetForm" onsubmit="App.handleBudgetSubmit(event)">
+        <div class="form-group">
+          <label class="form-label">Budget Category</label>
+          <select class="form-input form-select" id="budgetCategory" onchange="App.handleBudgetCategoryChange()">
+            <!-- Populated via JS options -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Monthly Limit (Set to 0 to disable)</label>
+          <input type="number" class="form-input" id="budgetLimit" required placeholder="e.g. 500">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="App.closeModal('budgetModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Lucide Icons Compiler (Converts tags to SVG) -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide/dist/umd/lucide.min.js"></script>
+  <script>
+    // Temporarily declare global App so sub-scripts don't break.
+    window.App = {};
+  </script>
+  <script src="js/store.js"></script>
+  <script src="js/pin.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Initialize PIN lock as soon as DOM is ready (before App.init)
+    document.addEventListener('DOMContentLoaded', function() {
+      if (window.PinLock) {
+        window.PinLock.init();
+      }
+    });
+  </script>
+</body>
+</html>
